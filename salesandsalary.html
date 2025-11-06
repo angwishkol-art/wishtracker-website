@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wish Sales and Salary Tracker</title>
+  <!-- Whimsical, magical title fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --center:#fff6ea;   --soft:#ffd1df;   --edge:#f48fb1;  --ink:#4b3f3f;
+      --card:rgba(255,255,255,.85); --border:rgba(244,143,177,.35);
+      --accent:#e91e63; --accent2:#ad1457;
+    }
+    *{box-sizing:border-box}
+    @keyframes floatBg {0%{background-position:40% 30%,70% 60%,50% 50%}50%{background-position:60% 40%,40% 70%,52% 48%}100%{background-position:30% 60%,80% 30%,48% 52%}}
+    body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial; color:var(--ink);
+      background:radial-gradient(900px 600px at 50% 50%,var(--center),transparent 60%),radial-gradient(1200px 700px at 70% 60%,var(--soft),transparent 65%),radial-gradient(1000px 700px at 40% 30%,var(--edge),transparent 60%);
+      background-repeat:no-repeat;background-size:140% 140%,160% 160%,180% 180%;animation:floatBg 28s ease-in-out infinite alternate;min-height:100vh;text-align:center;font-weight:700}
+    .wrap{max-width:1100px;margin:0 auto;padding:24px}
+    header{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:18px}
+    h1{font-size:clamp(28px,4.2vw,48px);margin:0;color:#6a1b3f;font-weight:800;letter-spacing:.3px;font-family:'Cinzel Decorative','UnifrakturMaguntia',serif;text-shadow:0 2px 0 #ffe1ec, 0 6px 16px rgba(109,27,63,.25)}
+    .subtitle{color:#8c3255b0;font-size:12px}
+    .card{display:inline-block;text-align:center;backdrop-filter:blur(8px);background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:0 16px 30px rgba(233,30,99,.18)}
+    .toolbar{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin:10px 0 2px}
+    label{font-size:12px;opacity:.9;font-weight:700}
+    select,input,button,textarea{border:1px solid var(--border);background:white;color:var(--ink);border-radius:12px;padding:10px 12px;font-size:14px;outline:none;font-weight:700}
+    select:focus,input:focus,textarea:focus{box-shadow:0 0 0 3px rgba(233,30,99,.18)}
+    button{cursor:pointer;background:white;transition:.15s transform ease,.15s background ease}
+    button:active{transform:translateY(1px)}
+    button.primary{background:var(--accent);color:white;border-color:var(--accent)}
+    button.primary:hover{background:var(--accent2);border-color:var(--accent2)}
+    .tabs{display:flex;justify-content:center;gap:8px;margin:14px 0}
+    .tab{padding:8px 12px;border-radius:999px;border:1px solid var(--border);background:rgba(255,255,255,.9);cursor:pointer;color:#7a3d56;font-weight:700}
+    .tab.active{background:var(--accent);border-color:var(--accent);color:white}
+    .grid{display:grid;gap:14px;justify-items:center}
+    @media(min-width:900px){.grid-2{grid-template-columns:1fr 1fr}}
+    table{margin:0 auto;width:100%;max-width:1000px;border-collapse:collapse;background:rgba(255,255,255,.92)}
+    th,td{border-bottom:1px dashed rgba(244,143,177,.45);padding:10px;text-align:center;font-size:14px}
+    th{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:#7a3d56}
+    tfoot td{font-weight:800}
+    .pill{padding:6px 12px;border-radius:999px;display:inline-block;background:#fff;border:1px solid var(--border)}
+    .login-wrap{display:grid;place-items:center;min-height:100vh;padding:24px}
+    .login{max-width:420px}
+    .muted{font-size:12px;opacity:.75}
+    .hidden{display:none}
+    .right{display:flex;gap:8px;align-items:center;justify-content:center}
+    .statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;max-width:1000px;margin:12px auto}
+    .stat{background:rgba(255,255,255,.9);border:1px solid var(--border);border-radius:14px;padding:12px}
+    .stat b{font-size:20px}
+  </style>
+  <!-- Firebase (optional for multi‑device persistence) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body>
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="login-wrap">
+    <div class="card login">
+      <div>
+        <div class="subtitle">✨ WISH SHOP secure sign in</div>
+        <h1>WISH SHOP SALES AND SALARY TRACKER</h1>
+        <div class="muted">Enter your credentials</div>
+      </div>
+      <div class="grid" style="gap:10px">
+        <div>
+          <label>Username</label><br/>
+          <input id="loginUser" autocomplete="username" />
+        </div>
+        <div>
+          <label>Password</label><br/>
+          <input id="loginPass" type="password" autocomplete="current-password" />
+        </div>
+        <button class="primary" id="loginBtn">Login</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div id="app" class="wrap hidden">
+    <header>
+      <div>
+        <div class="subtitle">✨ magical tales of success </div>
+        <h1>Wish Sales and Salary Tracker</h1>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <div class="tab active" data-tab="sales">Sales Entry</div>
+      <div class="tab" data-tab="summary">Admin Summary</div>
+      <div class="tab" data-tab="history">Sales History</div>
+      <div class="tab" data-tab="users">Users</div>
+      <div class="tab" data-tab="adminPanel">Admin Panel (Items)</div>
+      <div class="tab" data-tab="cloud">Cloud Sync</div>
+    </div>
+
+    <!-- SALES ENTRY -->
+    <section id="tab-sales" class="card">
+      <div class="grid grid-2">
+        <div>
+          <h3 style="margin:0 0 6px">Add a Sale</h3>
+          <div class="toolbar">
+            <div>
+              <label>Item</label><br />
+              <select id="itemSelect"></select>
+            </div>
+            <div>
+              <label>Qty</label><br />
+              <input id="qty" type="number" value="1" min="1" style="width:90px" />
+            </div>
+            <div>
+              <label>Admin</label><br />
+              <select id="adminSelect"></select>
+            </div>
+            <div>
+              <label>Date</label><br />
+              <input id="dateInput" type="date" />
+            </div>
+          </div>
+          <div class="toolbar">
+            <button class="primary" id="addSaleBtn">Add Sale</button>
+            <button id="clearSalesBtn">Clear All Sales</button>
+            <button id="exportBtn">Export CSV</button>
+          </div>
+          <div class="subtitle">Total sales (per unit) = price − capital. Commission is tiered per admin by total sales.</div>
+        </div>
+        <div>
+          <h3 style="margin:0 0 6px">Selected Item</h3>
+          <div id="itemPreview" class="pill">—</div>
+        </div>
+      </div>
+
+      <div class="statgrid">
+        <div class="stat"><div>Total Items Sold</div><b id="statItems">0</b></div>
+        <div class="stat"><div>Weekly Sales Total</div><b id="statWeek">₱0.00</b></div>
+        <div class="stat"><div>Monthly Sales Total</div><b id="statMonth">₱0.00</b></div>
+      </div>
+
+      <div style="margin-top:16px;overflow:auto">
+        <table id="salesTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Date</th>
+              <th>Admin</th>
+              <th>Item</th>
+              <th>Qty</th>
+              <th>Price</th>
+              <th>Capital</th>
+              <th>Total Sales (price−capital)×qty</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+          <tfoot>
+            <tr>
+              <td colspan="7">Grand Total Sales (all admins)</td>
+              <td id="grandTotal">₱0.00</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- SUMMARY -->
+    <section id="tab-summary" class="card hidden">
+      <h3 style="margin-top:0">Admin Salary Summary</h3>
+      <div id="summaryCards" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px"></div>
+      <div style="margin-top:12px" class="subtitle">Salary = (total sales by admin) × commission%. Tiers: &lt;₱1,000 → 20%, ₱1,000–₁,500 → 25%, &gt;₱1,500 → 30%.</div>
+    </section>
+
+    <!-- HISTORY -->
+    <section id="tab-history" class="card hidden">
+      <h3 style="margin-top:0">Sales History</h3>
+      <div class="subtitle">Weekly and Monthly totals based on entry dates</div>
+      <div style="margin-top:12px;overflow:auto">
+        <table id="weeklyTable">
+          <thead><tr><th>Week (ISO)</th><th>Total Sales</th><th>Items Sold</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div style="height:12px"></div>
+      <div style="margin-top:12px;overflow:auto">
+        <table id="monthlyTable">
+          <thead><tr><th>Month</th><th>Total Sales</th><th>Items Sold</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- USERS -->
+    <section id="tab-users" class="card hidden">
+      <h3 style="margin-top:0">Manage Users</h3>
+      <div class="subtitle">Add/remove users who can sign in. (Passwords are stored locally or in Firestore when cloud is enabled.)</div>
+      <div class="toolbar">
+        <input id="newUserName" placeholder="Username" />
+        <input id="newUserPass" type="password" placeholder="Password" />
+        <select id="newUserRole"><option value="admin">admin</option></select>
+        <button class="primary" id="addUserBtn">Add User</button>
+      </div>
+      <div style="overflow:auto;margin-top:12px">
+        <table id="usersTable" style="max-width:700px">
+          <thead><tr><th>#</th><th>Username</th><th>Role</th><th>Actions</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ADMIN PANEL -->
+    <section id="tab-adminPanel" class="card hidden">
+      <div style="display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap">
+        <h3 style="margin:0">Items, Prices & Capital</h3>
+        <div class="right">
+          <button id="addItemBtn">Add Item</button>
+          <button class="primary" id="saveItemsBtn">Save Changes</button>
+        </div>
+      </div>
+      <div style="overflow:auto;margin-top:12px">
+        <table id="itemsTable" style="max-width:900px">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Item Name</th>
+              <th>Price</th>
+              <th>Capital</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CLOUD SYNC -->
+    <section id="tab-cloud" class="card hidden">
+      <h3 style="margin-top:0">Cloud Sync (Multi‑device)</h3>
+      <div class="subtitle">Paste your Firebase web config JSON to sync users, items, and sales across devices. If not connected, the app uses local storage only.</div>
+      <div class="toolbar" style="flex-direction:column;align-items:center;gap:10px">
+        <textarea id="fbConfig" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}' style="width:min(900px,95vw);height:120px"></textarea>
+        <div class="toolbar">
+          <button class="primary" id="connectBtn">Connect</button>
+          <button id="disconnectBtn">Disconnect</button>
+          <span id="cloudStatus" class="pill">Status: Offline</span>
+        </div>
+      </div>
+      <div class="subtitle">Tip: Create a Firebase project → Firestore (test mode) → copy your Web SDK config.</div>
+    </section>
+  </div>
+
+  <script>
+    // ---------- SOUND FX (click) ----------
+    let __audioCtx;
+    function playClick(){
+      __audioCtx = __audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+      const t = __audioCtx.currentTime + 0.001;
+      const o = __audioCtx.createOscillator();
+      const g = __audioCtx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(880, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.08, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+      o.connect(g).connect(__audioCtx.destination);
+      o.start(t);
+      o.stop(t + 0.13);
+    }
+    document.addEventListener('click', (e)=>{
+      if(e.target.closest('button, .tab, select, input, a')){
+        try{ playClick(); }catch(err){}
+      }
+    }, {passive:true});
+
+    // ---------- AUTH / USERS ----------
+    const seedUsers = () => [
+      { username: 'admin', password: 'wishy2025!', role: 'owner' },
+      { username: 'Wish', password: 'wish123', role: 'admin' },
+      { username: 'Zyi',  password: 'zyi123',  role: 'admin' },
+      { username: 'Edo',  password: 'edo123',  role: 'admin' },
+      { username: 'Meow', password: 'meow123', role: 'admin' },
+      { username: 'Kei',  password: 'kei123',  role: 'admin' }
+    ];
+
+    const store = {
+      get items(){ return JSON.parse(localStorage.getItem('wish_items')||'null') || defaultItems; },
+      set items(v){ localStorage.setItem('wish_items', JSON.stringify(v)); },
+      get sales(){ return JSON.parse(localStorage.getItem('wish_sales')||'[]'); },
+      set sales(v){ localStorage.setItem('wish_sales', JSON.stringify(v)); },
+      get users(){ return JSON.parse(localStorage.getItem('wish_users')||'null') || seedUsers(); },
+      set users(v){ localStorage.setItem('wish_users', JSON.stringify(v)); },
+    };
+
+    let CLOUD = false; let db = null; const cloud = { items: [], users: [], sales: [] };
+    const usingCloud = () => CLOUD && !!db;
+
+    function doLogin(){
+      const uRaw = document.getElementById('loginUser').value;
+      const p = document.getElementById('loginPass').value;
+      const u = (uRaw||'').trim();
+      const source = (usingCloud() && cloud.users && cloud.users.length) ? 'cloud' : 'local';
+      const list = (source==='cloud') ? cloud.users : store.users;
+      const match = list.find(x=> String(x.username).toLowerCase() === u.toLowerCase() && x.password===p);
+      if(match){
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('app').classList.remove('hidden');
+        currentUser = match.username;
+        populateAdmins();
+        console.info(`[login] success via ${source} for`, currentUser);
+      } else {
+        if(usingCloud() && (!cloud.users || !cloud.users.length)){
+          alert('Connecting to cloud… please try again in a moment, or login with the local default: admin / wishy2025!');
+        } else {
+          alert('Invalid username or password.');
+        }
+        console.warn('[login] failed', { enteredUser:u, source, cloudUsers:(cloud.users||[]).length, localUsers:(store.users||[]).length });
+      }
+    }
+    function logout(){ document.getElementById('app').classList.add('hidden'); document.getElementById('loginScreen').classList.remove('hidden'); }
+
+    // Users UI
+    function renderUsers(){
+      const tbody = document.querySelector('#usersTable tbody');
+      tbody.innerHTML='';
+      const list = usingCloud()? cloud.users : store.users;
+      list.forEach((u,i)=>{
+        const tr=document.createElement('tr');
+        tr.innerHTML=`<td>${i+1}</td><td>${u.username}</td><td>${u.role}</td>
+        <td>
+          <button onclick="promptReset(${i})">Reset Password</button>
+          ${u.role==='owner' ? '' : `<button onclick=\"removeUser(${i})\">Remove</button>`}
+        </td>`;
+        tbody.appendChild(tr);
+      });
+    }
+    function addUser(){
+      const un=document.getElementById('newUserName').value.trim();
+      const pw=document.getElementById('newUserPass').value;
+      const role=document.getElementById('newUserRole').value;
+      if(!un||!pw){ alert('Username and password required'); return; }
+      if(usingCloud()){
+        if(cloud.users.some(x=>x.username===un)){ alert('Username already exists.'); return; }
+        db.collection('wish_users').doc(un.toLowerCase()).set({username:un,password:pw,role});
+      } else {
+        const users=store.users; if(users.some(x=>x.username===un)){ alert('Username already exists.'); return; }
+        users.push({username:un,password:pw,role}); store.users=users;
+      }
+      document.getElementById('newUserName').value='';
+      document.getElementById('newUserPass').value='';
+      renderUsers(); populateAdmins();
+    }
+    function removeUser(i){
+      if(usingCloud()){
+        const u = cloud.users[i]; if(!u) return; if(u.role==='owner'){ alert('Owner cannot be removed.'); return; }
+        db.collection('wish_users').doc(u.id).delete();
+      } else {
+        const users=store.users; users.splice(i,1); store.users=users;
+      }
+      renderUsers(); populateAdmins();
+    }
+    function promptReset(i){
+      if(usingCloud()){
+        const u = cloud.users[i]; if(!u) return; const nw=prompt('New password for '+u.username+':'); if(nw!==null){ db.collection('wish_users').doc(u.id).update({password:nw}); }
+      } else {
+        const users=store.users; const nw=prompt('New password for '+users[i].username+':'); if(nw!==null){ users[i].password=nw; store.users=users; alert('Password updated.'); }
+      }
+    }
+
+    window.addUser=addUser; window.removeUser=removeUser; window.promptReset=promptReset; window.renderUsers=renderUsers;
+
+    function populateAdmins(){
+      const sel=document.getElementById('adminSelect'); sel.innerHTML='';
+      const list = usingCloud() ? cloud.users.map(u=>u.username) : store.users.map(u=>u.username);
+      list.forEach(name=>{ const o=document.createElement('option'); o.value=name; o.textContent=name; sel.appendChild(o); });
+    }
+
+    // ---------- ITEMS & SALES DATA ----------
+    const defaultItems = [
+      {name:'Netflix solo profile', price:95, capital:64, order:0},
+      {name:'Netflix shared profile', price:50, capital:32, order:1},
+      {name:'Netflix solo account', price:350, capital:320, order:2},
+      {name:'Disney shared profile', price:35, capital:26.5, order:3},
+      {name:'Disney solo profile 1d', price:50, capital:37.85, order:4},
+      {name:'Disney solo profile 2d', price:70, capital:53, order:5},
+      {name:'Disney voucher', price:275, capital:265, order:6},
+      {name:'capcut 7d solo', price:13, capital:2, order:7},
+      {name:'capcut 7d shared', price:6, capital:0, order:8},
+      {name:'capcut 14d solo', price:18, capital:4, order:9},
+      {name:'capcut 14d shared', price:10, capital:0, order:10},
+      {name:'capcut 21d solo', price:25, capital:18, order:11},
+      {name:'capcut 21d shared', price:13, capital:9, order:12},
+      {name:'capcut 21+14d solo', price:30, capital:22, order:13},
+      {name:'capcut 21+14d shared', price:15, capital:11, order:14},
+      {name:'capcut 1m solo', price:40, capital:35.12, order:15},
+      {name:'capcut 1m shared', price:15, capital:11, order:16},
+      {name:'capcut bulk 7d', price:0, capital:0, order:17},
+      {name:'Prime shared profile', price:5, capital:1.16, order:18},
+      {name:'prime solo profile 1d', price:8, capital:2.3, order:19},
+      {name:'prime solo profile 2d', price:10, capital:14, order:20},
+      {name:'prime solo account', price:25, capital:0, order:21},
+      {name:'prime bulk', price:0, capital:0, order:22},
+      {name:'viu solo account', price:25, capital:5, order:23},
+      {name:'viu shared account', price:10, capital:2, order:24},
+      {name:'canva pro personal', price:5, capital:2, order:25},
+      {name:'canva pro head', price:8, capital:3, order:26},
+      {name:'canva invite', price:1, capital:6, order:27},
+      {name:'canva edu nw', price:8, capital:9, order:28},
+      {name:'canva edu 1m warr', price:10, capital:12, order:29},
+      {name:'canva edu 3m warr', price:15, capital:15, order:30},
+      {name:'canva edu 6m warr', price:30, capital:3, order:31},
+      {name:'canva edu 12m warr', price:45, capital:6, order:32},
+      {name:'canva bulk', price:0, capital:9, order:33},
+      {name:'gramm edu 1m warr', price:8, capital:12, order:34},
+      {name:'gramm edu 3m warr', price:15, capital:19.8, order:35},
+      {name:'gramm edu 6m warr', price:25, capital:250, order:36},
+      {name:'gramm edu 12m warr', price:40, capital:25, order:37},
+      {name:'vivaone solo account', price:25, capital:10, order:38},
+      {name:'vivaone shared account', price:300, capital:15, order:39},
+      {name:'chatgpt solo account', price:30, capital:8, order:40},
+      {name:'chatgpt shared account fw', price:20, capital:8, order:41},
+      {name:'chatgpt shared account nw', price:30, capital:1.5, order:42},
+      {name:'spotify 1m fw', price:15, capital:0, order:43},
+      {name:'spotify nw', price:25, capital:0, order:44},
+      {name:'spotify bulk', price:5, capital:0, order:45},
+      {name:'youtube 1m individual', price:0, capital:0, order:46},
+      {name:'youtube 1m famhead', price:0, capital:0, order:47},
+      {name:'youtube invite', price:0, capital:0, order:48}
+    ];
+
+    let currentUser = null;
+
+    function peso(n){ return `₱${Number(n).toFixed(2)}`; }
+    function todayISO(){ const t=new Date(); t.setMinutes(t.getMinutes()-t.getTimezoneOffset()); return t.toISOString().slice(0,10); }
+    function weekKey(d){ const dt=new Date(d+"T00:00:00"); const day=dt.getUTCDay()||7; dt.setUTCDate(dt.getUTCDate()+4-day); const ys=new Date(Date.UTC(dt.getUTCFullYear(),0,1)); const w=Math.ceil((((dt-ys)/86400000)+1)/7); return `${dt.getUTCFullYear()}-W${String(w).padStart(2,'0')}`; }
+    function monthKey(d){ const dt=new Date(d+"T00:00:00"); return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}`; }
+
+    function refreshItemSelect(){
+      const sel=document.getElementById('itemSelect'); sel.innerHTML='';
+      const items = usingCloud()? cloud.items : store.items;
+      items.forEach((it,idx)=>{ const o=document.createElement('option'); o.value=idx; o.textContent=it.name; sel.appendChild(o); });
+      updateItemPreview();
+    }
+    function updateItemPreview(){ const idx=+document.getElementById('itemSelect').value||0; const items=usingCloud()? cloud.items:store.items; const it=items[idx]||items[0]; if(!it){ document.getElementById('itemPreview').textContent='—'; return;} document.getElementById('itemPreview').textContent=`${it.name} • Price ${peso(it.price)}`; }
+
+    function switchTab(e){
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      e.currentTarget.classList.add('active');
+      const tab=e.currentTarget.getAttribute('data-tab');
+      ['sales','summary','history','users','adminPanel','cloud'].forEach(k=>{ document.getElementById('tab-'+k).classList.toggle('hidden', k!==tab); });
+      if(tab==='summary') renderSummary();
+      if(tab==='history') renderHistory();
+      if(tab==='users') renderUsers();
+      if(tab==='adminPanel') renderItemsEditor();
+    }
+
+    function addSale(){
+      const items=usingCloud()? cloud.items:store.items;
+      const idx=+document.getElementById('itemSelect').value||0;
+      const qty=Math.max(1,+document.getElementById('qty').value||1);
+      const admin=document.getElementById('adminSelect').value;
+      const date=document.getElementById('dateInput').value||todayISO();
+      const it=items[idx]; if(!it){ alert('No item selected.'); return; }
+      const unitSales=(Number(it.price)-Number(it.capital));
+      const lineSales=unitSales*qty;
+      const rec={date,admin,item:it.name,qty,price:Number(it.price),capital:Number(it.capital),totalSales:lineSales};
+      if(usingCloud()) db.collection('wish_sales').add(rec); else { const arr=store.sales; arr.push(rec); store.sales=arr; }
+      renderSalesTable(); renderSummary(); renderStats();
+    }
+
+    function renderSalesTable(){
+      const tbody=document.querySelector('#salesTable tbody'); tbody.innerHTML='';
+      const arr=usingCloud()? cloud.sales:store.sales; let grand=0;
+      arr.forEach((r,i)=>{ grand+=Number(r.totalSales)||0; const tr=document.createElement('tr'); tr.innerHTML=`
+        <td>${i+1}</td><td>${r.date}</td><td>${r.admin}</td><td>${r.item}</td><td>${r.qty}</td>
+        <td>${peso(r.price)}</td><td>${peso(r.capital)}</td><td>${peso(r.totalSales)}</td>
+        <td><button onclick=\"delSale(${i})\">✕</button></td>`; tbody.appendChild(tr); });
+      document.getElementById('grandTotal').textContent=peso(grand); renderStats();
+    }
+    function delSale(i){ if(usingCloud()){ const id=cloud.sales[i]?.id; if(id) db.collection('wish_sales').doc(id).delete(); } else { const arr=store.sales; arr.splice(i,1); store.sales=arr; } renderSalesTable(); renderSummary(); renderStats(); }
+    function clearSales(){ if(!confirm('Clear ALL sales?')) return; if(usingCloud()){ const batch=db.batch(); cloud.sales.forEach(s=> batch.delete(db.collection('wish_sales').doc(s.id))); batch.commit(); } else { store.sales=[]; } renderSalesTable(); renderSummary(); renderStats(); }
+
+    function exportCSV(){
+      const rows=[["Date","Admin","Item","Qty","Price","Capital","TotalSales"]];
+      (usingCloud()? cloud.sales:store.sales).forEach(r=>rows.push([r.date,r.admin,r.item,r.qty,r.price,r.capital,r.totalSales]));
+      const csv = rows.map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(',')).join('\n');
+      const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}); const url=URL.createObjectURL(blob);
+      const a=document.createElement('a'); a.href=url; a.download='wish_sales.csv'; a.click(); URL.revokeObjectURL(url);
+    }
+
+    function commissionRate(total){ if(total<1000) return 0.20; if(total<=1500) return 0.25; return 0.30; }
+    function renderSummary(){
+      const users=(usingCloud()? cloud.users:store.users); const sales=(usingCloud()? cloud.sales:store.sales);
+      const byAdmin=Object.fromEntries(users.map(a=>[a.username,0]));
+      sales.forEach(r=>{ byAdmin[r.admin]=(byAdmin[r.admin]||0)+(Number(r.totalSales)||0); });
+      const wrap=document.getElementById('summaryCards'); wrap.innerHTML='';
+      Object.keys(byAdmin).forEach(a=>{ const total=byAdmin[a]||0; const rate=commissionRate(total); const salary=total*rate; const card=document.createElement('div'); card.className='card'; card.innerHTML=`
+        <div style=\"display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap\"><h4 style=\"margin:0\">${a}</h4><span class=\"pill\">Tier: ${Math.round(rate*100)}%</span></div>
+        <div style=\"margin-top:8px;display:grid;gap:6px;justify-items:center\"><div><label>Total Sales</label><div><b>${peso(total)}</b></div></div><div><label>Commission</label><div>${Math.round(rate*100)}%</div></div><div><label>Salary</label><div style=\"font-size:18px\"><b>${peso(salary)}</b></div></div></div>`; wrap.appendChild(card); });
+    }
+
+    function renderStats(){
+      const sales=(usingCloud()? cloud.sales:store.sales);
+      const items=sales.reduce((s,r)=>s+(Number(r.qty)||0),0); document.getElementById('statItems').textContent=items;
+      const today=todayISO(); const wk=weekKey(today); const mo=monthKey(today);
+      const weekTotal=sales.filter(r=>weekKey(r.date)===wk).reduce((s,r)=>s+(Number(r.totalSales)||0),0);
+      const monthTotal=sales.filter(r=>monthKey(r.date)===mo).reduce((s,r)=>s+(Number(r.totalSales)||0),0);
+      document.getElementById('statWeek').textContent=peso(weekTotal);
+      document.getElementById('statMonth').textContent=peso(monthTotal);
+    }
+
+    function renderHistory(){
+      const arr=(usingCloud()? cloud.sales:store.sales);
+      const w={}, wi={}; arr.forEach(r=>{ const k=weekKey(r.date); w[k]=(w[k]||0)+(Number(r.totalSales)||0); wi[k]=(wi[k]||0)+(Number(r.qty)||0); });
+      const wt=document.querySelector('#weeklyTable tbody'); wt.innerHTML=''; Object.keys(w).sort().forEach(k=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${k}</td><td>${peso(w[k])}</td><td>${wi[k]||0}</td>`; wt.appendChild(tr); });
+      const m={}, mi={}; arr.forEach(r=>{ const k=monthKey(r.date); m[k]=(m[k]||0)+(Number(r.totalSales)||0); mi[k]=(mi[k]||0)+(Number(r.qty)||0); });
+      const mt=document.querySelector('#monthlyTable tbody'); mt.innerHTML=''; Object.keys(m).sort().forEach(k=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${k}</td><td>${peso(m[k])}</td><td>${mi[k]||0}</td>`; mt.appendChild(tr); });
+    }
+
+    function renderItemsEditor(){
+      const tbody=document.querySelector('#itemsTable tbody'); tbody.innerHTML='';
+      const items=(usingCloud()? cloud.items:store.items);
+      items.forEach((it,i)=>{ const tr=document.createElement('tr'); tr.innerHTML=`
+        <td>${i+1}</td>
+        <td><input value=\"${it.name}\" onchange=\"editItem(${i},'name',this.value)\" style=\"min-width:280px\"/></td>
+        <td><input type=\"number\" step=\"0.01\" value=\"${it.price}\" onchange=\"editItem(${i},'price',this.value)\"/></td>
+        <td><input type=\"number\" step=\"0.01\" value=\"${it.capital}\" onchange=\"editItem(${i},'capital',this.value)\"/></td>
+        <td><button onclick=\"removeItem(${i})\">Delete</button></td>`; tbody.appendChild(tr); });
+    }
+    function editItem(i,key,val){ if(usingCloud()){ const it=cloud.items[i]; if(!it) return; const ref=db.collection('wish_items').doc(it.id); const payload={}; payload[key]=key==='name'? String(val):Number(val); ref.update(payload); } else { const items=store.items; items[i][key]=key==='name'? String(val):Number(val); store.items=items; } refreshItemSelect(); updateItemPreview(); }
+    function addNewItemRow(){ if(usingCloud()){ const order=(cloud.items.length? cloud.items.length:0); db.collection('wish_items').add({name:'New Item',price:0,capital:0,order}); } else { const items=store.items; items.push({name:'New Item',price:0,capital:0}); store.items=items; } renderItemsEditor(); refreshItemSelect(); }
+    function removeItem(i){ if(usingCloud()){ const it=cloud.items[i]; if(!it) return; db.collection('wish_items').doc(it.id).delete(); } else { const items=store.items; items.splice(i,1); store.items=items; } renderItemsEditor(); refreshItemSelect(); }
+    function saveItems(){ alert(usingCloud()? 'Items saved to cloud.' : 'Items saved locally.'); }
+
+    // ---------- CLOUD CONNECT/DISCONNECT & LISTENERS ----------
+    function setCloudStatus(txt,on){ const el=document.getElementById('cloudStatus'); if(!el) return; el.textContent='Status: '+txt; el.style.background=on?'#e8fff1':'#fff'; }
+    async function connectFirebase(cfg){ try{ firebase.initializeApp(cfg); db=firebase.firestore(); CLOUD=true; setCloudStatus('Online',true); attachSnapshots(); await seedIfEmpty(); }catch(err){ console.error(err); alert('Failed to connect to Firebase: '+err.message); setCloudStatus('Offline',false); CLOUD=false; db=null; } }
+    function disconnectFirebase(){ CLOUD=false; db=null; setCloudStatus('Offline',false); if(cloud.items.length) store.items=cloud.items.map(({id,...d})=>d); if(cloud.users.length) store.users=cloud.users.map(({id,...d})=>d); if(cloud.sales.length) store.sales=cloud.sales.map(({id,...d})=>d); refreshItemSelect(); renderItemsEditor(); renderUsers(); renderSalesTable(); renderSummary(); renderStats(); }
+    async function seedIfEmpty(){ const uSnap=await db.collection('wish_users').limit(1).get(); if(uSnap.empty){ const users=seedUsers(); const batch=db.batch(); users.forEach(u=> batch.set(db.collection('wish_users').doc(u.username.toLowerCase()),u)); await batch.commit(); } const iSnap=await db.collection('wish_items').limit(1).get(); if(iSnap.empty){ const batch=db.batch(); defaultItems.forEach(it=> batch.set(db.collection('wish_items').doc(String(it.order).padStart(3,'0')),it)); await batch.commit(); } }
+    function attachSnapshots(){ db.collection('wish_items').orderBy('order').onSnapshot(s=>{ cloud.items=s.docs.map(d=>({id:d.id,...d.data()})); store.items=cloud.items.map(({id,...d})=>d); refreshItemSelect(); renderItemsEditor(); }); db.collection('wish_users').onSnapshot(s=>{ cloud.users=s.docs.map(d=>({id:d.id,...d.data()})); store.users=cloud.users.map(({id,...d})=>d); renderUsers(); populateAdmins(); }); db.collection('wish_sales').orderBy('date').onSnapshot(s=>{ cloud.sales=s.docs.map(d=>({id:d.id,...d.data()})); store.sales=cloud.sales.map(({id,...d})=>d); renderSalesTable(); renderSummary(); renderStats(); }); }
+
+    // ---------- INIT ----------
+    window.addEventListener('DOMContentLoaded', ()=>{
+      // Seed local users on first load
+      if(!localStorage.getItem('wish_users')){ store.users = store.users; }
+      // Bind UI events
+      document.getElementById('loginBtn').addEventListener('click', doLogin);
+      document.getElementById('loginUser').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+      document.getElementById('loginPass').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+
+      document.querySelectorAll('.tab').forEach(t=> t.addEventListener('click', switchTab));
+      document.getElementById('addSaleBtn').addEventListener('click', addSale);
+      document.getElementById('clearSalesBtn').addEventListener('click', clearSales);
+      document.getElementById('exportBtn').addEventListener('click', exportCSV);
+      document.getElementById('addItemBtn').addEventListener('click', addNewItemRow);
+      document.getElementById('saveItemsBtn').addEventListener('click', saveItems);
+      document.getElementById('connectBtn').addEventListener('click', ()=>{ try{ const cfg=JSON.parse(document.getElementById('fbConfig').value.trim()); connectFirebase(cfg);}catch(e){ alert('Invalid JSON config'); } });
+      document.getElementById('disconnectBtn').addEventListener('click', ()=> disconnectFirebase());
+
+      document.getElementById('dateInput').value = todayISO();
+      refreshItemSelect(); document.getElementById('itemSelect').addEventListener('change', updateItemPreview);
+      renderSalesTable(); renderSummary(); renderStats(); renderUsers(); populateAdmins();
+
+      // Self-tests
+      console.groupCollapsed('Self-tests');
+      console.assert(commissionRate(0)===0.20,'Tier <1000 should be 20%');
+      console.assert(commissionRate(1200)===0.25,'Tier 1000-1500 should be 25%');
+      console.assert(commissionRate(1600)===0.30,'Tier >1500 should be 30%');
+      const __rows=[["a","b"],["c, d","e\"f"]];
+      const __csv=__rows.map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(',')).join('\n');
+      console.assert(__csv.includes('\n'),'CSV contains literal \\n');
+      console.assert(__csv.includes('"c, d"'),'CSV quotes with commas');
+      console.assert(__csv.includes('"e""f"'),'CSV doubles quotes');
+      // Login tests
+      const __testUsers = [{username:'Admin', password:'wishy2025!'}, {username:'admin', password:'x'}];
+      const __localHasAdmin = (store.users||[]).some(u=>u.username==='admin');
+      console.assert(__localHasAdmin, 'Local seed should contain admin');
+      console.assert(String(__testUsers[0].username).toLowerCase()==='admin', 'Case-insensitive check demo');
+      console.groupEnd();
+    });
+  </script>
+</body>
+</html>
